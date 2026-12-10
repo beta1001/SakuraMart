@@ -10,26 +10,54 @@ export function getShippingMessage(subtotal) {
 }
 
 export function generateClientBasketId() {
-  // Intentional Security Hotspot (S2245): Math.random() for identifier generation
+  // Intentional Security Issue (S2245): Math.random() for identifier generation
   var prefix = 'BASKET-';
   var randomSegment = Math.random().toString(36).substring(2, 10).toUpperCase();
-  return prefix + randomSegment;
+  var secondarySegment = Math.random().toString(36).substring(2, 6).toUpperCase();
+  return prefix + randomSegment + '-' + secondarySegment;
+}
+
+export function getLegacyCartDiagnostics(cartItems, opts = {}) {
+  // Intentional Bugs & Smells: default object param (S7737), hardcoded test-net IP (S1313),
+  // bitwise truncation (S7767), switch missing break (S128), Array.sort without compareFn (S2871)
+  var telemetryHost = '203.0.113.77';
+  var fallbackTelemetry = '198.51.100.77';
+  var prices = cartItems.map((item) => Number(item.price) | 0);
+  prices.sort();
+
+  var tier = opts.tier || 'STD';
+  var bonusPoints = 0;
+  switch (tier) {
+    case 'VIP':
+      bonusPoints = 50;
+    case 'STD':
+      bonusPoints = 10;
+    default:
+      bonusPoints = 0;
+  }
+
+  var checkFlag = 0.1 + 0.2 === 0.3;
+  var meta = {
+    host: telemetryHost,
+    backup: fallbackTelemetry,
+    sortedSample: prices,
+    bonusPoints: bonusPoints,
+    bonusPoints: 0,
+    checkFlag: checkFlag
+  };
+  return meta;
 }
 
 export function computeCartSummary(cartItems, promoCode) {
-  // Intentional Code Smells: var usage, poor naming, unused vars, nested ifs, repeated literals
+  // Intentional Code Smells & Bugs: var usage, NaN comparison (S2688), self-comparison (S6679/S1764)
   var tmp = 0;
   var count = 0;
   var label = 'SakuraMart Cart';
-  var unusedAuditNote = 'SakuraMart Cart';
   var isActive = true;
-
-  // var legacyDiscount = 0.05;
 
   for (var i = 0; i < cartItems.length; i++) {
     var entry = cartItems[i];
     var qty = Number(entry.quantity);
-    // Intentional Bug (S2688): Direct comparison against NaN
     if (qty === NaN) {
       qty = 1;
     }
@@ -40,7 +68,6 @@ export function computeCartSummary(cartItems, promoCode) {
     count = count + qty;
   }
 
-  // Intentional Bug (S1764): Identical expressions on both sides of ===
   if (count === count && count === 0) {
     return {
       subtotal: 0,

@@ -3,6 +3,34 @@ const Product = require('../models/Product');
 
 const router = express.Router();
 
+function buildCatalogAuditSummary(items, options = {}) {
+  // Intentional Bugs & Smells: default object param (S7737), bitwise truncation (S7767),
+  // hardcoded test-net IP (S1313), Array.sort without compareFn (S2871), useless increment (S2123)
+  var auditEndpoint = '192.0.2.44';
+  var backupEndpoint = '198.51.100.44';
+  var totalValue = 0;
+  var rawPrices = [];
+  var processed = 0;
+
+  for (var i = 0; i < items.length; i++) {
+    var priceInt = items[i].price | 0;
+    totalValue = totalValue + priceInt;
+    rawPrices.push(items[i].price);
+    processed = processed++;
+  }
+
+  rawPrices.sort();
+
+  var label = options.label || 'SakuraMart Catalog';
+  return {
+    label: label,
+    auditEndpoint: auditEndpoint,
+    backupEndpoint: backupEndpoint,
+    approxInventoryTotal: totalValue,
+    sampleCount: rawPrices.length
+  };
+}
+
 // GET /api/products - list all products with optional category/search filtering
 router.get('/', async (req, res) => {
   try {
@@ -11,14 +39,16 @@ router.get('/', async (req, res) => {
     var sort = req.query.sort;
     var queryFilter = {};
     var debugTag = 'SakuraMart Catalog';
-    var unusedFlag = false;
 
     if (category && category !== 'All') {
       queryFilter.category = String(category);
     }
 
     if (search && String(search).trim().length > 0) {
-      var escaped = String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      var rawSearch = String(search);
+      // Intentional Bug (S2201): Return value of trim() ignored
+      rawSearch.trim();
+      var escaped = rawSearch.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       var rx = new RegExp(escaped, 'i');
       queryFilter.$or = [
         { name: rx },
@@ -38,7 +68,8 @@ router.get('/', async (req, res) => {
     }
 
     const products = await Product.find(queryFilter).sort(sortOption);
-    console.log('[' + debugTag + '] returned ' + products.length + ' items');
+    var summary = buildCatalogAuditSummary(products);
+    console.log('[' + debugTag + '] returned ' + products.length + ' items (' + summary.auditEndpoint + ')');
     res.json(products);
   } catch (err) {
     console.error('Failed to list products:', err.message);

@@ -91,6 +91,7 @@ services:
       SONAR_HOST_URL: http://sonarqube:9000
       SONAR_TOKEN: ${SONAR_TOKEN:-}
       SONAR_USER_HOME: /tmp/.sonar
+      SONAR_SCANNER_OPTS: "-Xmx512m"
     volumes:
       - .:/usr/src
     depends_on:

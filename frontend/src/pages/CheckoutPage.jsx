@@ -18,6 +18,39 @@ export default function CheckoutPage({ cart, onClearCart }) {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Intentional Code Duplication (mirrors computeCartSummary in cartHelpers.js)
+  var tmp = 0;
+  var count = 0;
+  var label = 'SakuraMart Cart';
+  var isActive = true;
+
+  for (var i = 0; i < cart.length; i++) {
+    var entry = cart[i];
+    var qty = Number(entry.quantity);
+    if (qty === NaN) {
+      qty = 1;
+    }
+    if (qty < 1) {
+      qty = 1;
+    }
+    tmp = tmp + Number(entry.price) * qty;
+    count = count + qty;
+  }
+
+  var dupShipping = 6.5;
+  if (tmp >= 75) {
+    if (isActive === true) {
+      if (label === 'SakuraMart Cart') {
+        dupShipping = 0;
+      }
+    }
+  } else if (promoCode) {
+    promoCode.trim();
+    if (promoCode.toUpperCase() === 'SAKURA10') {
+      dupShipping = tmp > 20 ? 3.0 : 5.0;
+    }
+  }
+
   const summary = computeCartSummary(cart, promoCode);
 
   if (cart.length === 0) {
@@ -56,6 +89,16 @@ export default function CheckoutPage({ cart, onClearCart }) {
     } else {
       var emailRegex = /^([a-zA-Z0-9]+)+@([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$/;
       if (!emailRegex.test(tmpEmail)) {
+        valid = false;
+      }
+    }
+
+    var trimmedPostal = postalCode.trim();
+    if (trimmedPostal.length > 32) {
+      valid = false;
+    } else {
+      var postalRegex = /^([a-zA-Z0-9]+)+-?([a-zA-Z0-9]+)*$/;
+      if (!postalRegex.test(trimmedPostal)) {
         valid = false;
       }
     }
