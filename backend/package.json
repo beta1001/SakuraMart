@@ -1,0 +1,14 @@
+{
+  "name": "sakuramart-backend",
+  "version": "1.0.0",
+  "description": "SakuraMart intentionally low-quality Express API for SonarQube workshop",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "mongoose": "^8.9.5"
+  }
+}
